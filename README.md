@@ -40,7 +40,7 @@ pebble install
 
 For wireless installation, enable the Pebble developer connection and use the options shown by `pebble install --help` for your setup. The build produces a PBW in `build/`.
 
-The Android bridge is a separate modification to KDE Connect Android. It registers `PebbleRunCommandService` for `io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH`. It sends command names to the watch and invokes the selected command through the Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the dependency, manifest, build, and configuration instructions. The bridge service source file is not yet included in this repository.
+The Android bridge is a separate modification to KDE Connect Android. It registers `PebbleRunCommandService` for `io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH`. It sends command names to the watch and invokes the selected command through the Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the dependency, manifest, build, and configuration instructions. The complete bridge service source is in [`android-bridge/PebbleRunCommandService.kt`](android-bridge/PebbleRunCommandService.kt).
 
 ## Troubleshooting
 
@@ -50,4 +50,4 @@ The Android bridge is a separate modification to KDE Connect Android. It registe
 
 ## Status
 
-The watch app and Android bridge have been tested together. The watch app source is in this repository, and the Android bridge integration guide is now included. The Android service source still needs to be added before others can build the complete integration from this repository alone.
+The watch app source, Android bridge service, and integration instructions are included in this repository. The Android service must still be integrated into and built as part of KDE Connect Android; see the bridge guide.
