@@ -1,0 +1,42 @@
+{
+  "name": "KdeConnectRemote",
+  "author": "MakeAwesomeHappen",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "KdeConnectRemote",
+    "uuid": "2345bf99-e926-4e16-941c-f785bc4e8522",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "type",
+      "index",
+      "name"
+    ],
+    "resources": {
+      "media": []
+    },
+    "companionApp": {
+      "android": {
+        "apps": [
+          {
+            "package": "org.kde.kdeconnect_tp.debug"
+          },
+          {
+            "package": "org.kde.kdeconnect_tp"
+          }
+        ]
+      }
+    }
+  }
+}
