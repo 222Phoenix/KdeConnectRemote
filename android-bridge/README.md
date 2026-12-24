@@ -1,0 +1,109 @@
+# KDE Connect Android Bridge
+
+This directory documents the Android-side integration for KdeConnectRemote.
+
+The bridge service, `PebbleRunCommandService.kt`, connects the Pebble watch app to KDE Connect's existing Run Commands plugin using Rebble PebbleKit 2.
+
+## How it works
+
+1. The Pebble app opens and requests its command list.
+2. Android finds the first reachable KDE Connect device that supports Run Commands.
+3. Android sends the configured command names to the watch.
+4. The user selects a command on the Pebble.
+5. Android invokes the selected command through KDE Connect's `RunCommandPlugin`.
+
+The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change.
+
+## Requirements
+
+- KDE Connect Android source checkout.
+- Rebble PebbleKit 2 client library, version 1.3.2.
+- Pebble app UUID: `2345bf99-e926-4e16-941c-f785bc4e8522`.
+- The modified Android app must use a package ID listed in the Pebble app's `package.json`.
+
+## Integration
+
+The bridge service belongs at this path in the KDE Connect Android source tree:
+
+`src/main/java/org/kde/kdeconnect/pebble/PebbleRunCommandService.kt`
+
+### 1. Add the PebbleKit dependency
+
+In `gradle/libs.versions.toml`, add the version:
+
+```toml
+pebblekit = "1.3.2"
+```
+
+In the same file's library definitions, add:
+
+```toml
+pebblekit = { module = "io.rebble.pebblekit2:client", version.ref = "pebblekit" }
+```
+
+In the app module's `build.gradle.kts`, add:
+
+```kotlin
+implementation(libs.pebblekit)
+```
+
+### 2. Register the Android service
+
+Inside the `<application>` element in `src/main/AndroidManifest.xml`, add:
+
+```xml
+<service
+    android:name="org.kde.kdeconnect.pebble.PebbleRunCommandService"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH" />
+    </intent-filter>
+</service>
+```
+
+### 3. Build and install
+
+From the KDE Connect Android source directory:
+
+```bash
+./gradlew assembleDebug
+adb install -r build/outputs/apk/debug/kdeconnect-android-debug.apk
+```
+
+The tested debug build used Android minimum SDK 24. The bridge service itself is an addition to KDE Connect Android; other local build configuration changes may be needed depending on the checkout and build environment.
+
+## Command configuration
+
+Configure commands in KDE Connect's Android app under the Run Commands plugin for the paired computer.
+
+Example Linux commands:
+
+- Suspend: `systemctl suspend`
+- Lock: `loginctl lock-session`
+- Unlock: `loginctl unlock-session`
+
+The watch displays configured command names. KDE Connect handles execution on the computer. Unlocking a locked desktop session does not bypass authentication.
+
+## Device selection
+
+The current implementation uses the first reachable KDE Connect device with Run Commands support. There is no watch-side device selector yet.
+
+## Message protocol
+
+| Key | Meaning |
+|---|---|
+| 10000 | Message type |
+| 10001 | Command index |
+| 10002 | Command name |
+
+| Type | Meaning |
+|---|---|
+| 0 | Empty |
+| 1 | Begin command list |
+| 2 | Command entry |
+| 3 | End command list |
+| 4 | Execute selected command |
+
+## Source status
+
+This document describes the integration changes. The `PebbleRunCommandService.kt` source file still needs to be added to this repository; it is not included in this documentation file.
