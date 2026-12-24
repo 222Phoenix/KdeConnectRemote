@@ -1,8 +1,8 @@
 # KDE Connect Android Bridge
 
-This directory documents the Android-side integration for KdeConnectRemote.
+This directory contains the Android-side integration for KdeConnectRemote.
 
-The bridge service, `PebbleRunCommandService.kt`, connects the Pebble watch app to KDE Connect's existing Run Commands plugin using Rebble PebbleKit 2.
+[`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) connects the Pebble watch app to KDE Connect's existing Run Commands plugin using Rebble PebbleKit 2.
 
 ## How it works
 
@@ -23,7 +23,7 @@ The service refreshes the command list when KDE Connect devices, plugins, or Run
 
 ## Integration
 
-The bridge service belongs at this path in the KDE Connect Android source tree:
+Copy [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) into this path in the KDE Connect Android source tree:
 
 `src/main/java/org/kde/kdeconnect/pebble/PebbleRunCommandService.kt`
 
@@ -104,6 +104,6 @@ The current implementation uses the first reachable KDE Connect device with Run 
 | 3 | End command list |
 | 4 | Execute selected command |
 
-## Source status
+## Source
 
-This document describes the integration changes. The `PebbleRunCommandService.kt` source file still needs to be added to this repository; it is not included in this documentation file.
+The complete Android service source is included in this directory: [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt).
