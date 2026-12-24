@@ -20,6 +20,7 @@ The Pebble app displays command names and sends the selected command index to a 
 4. Install the Pebble app and open it while the phone and computer are reachable. Select a command from the menu.
 
 Example commands (Linux):
+
 - Suspend: `systemctl suspend`
 - Lock: `loginctl lock-session`
 - Unlock: `loginctl unlock-session` (does not bypass authentication)
@@ -39,7 +40,7 @@ pebble install
 
 For wireless installation, enable the Pebble developer connection and use the options shown by `pebble install --help` for your setup. The build produces a PBW in `build/`.
 
-The Android bridge is a separate modification to KDE Connect Android. It registers `PebbleRunCommandService` for `io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH`. It sends command names to the watch and invokes the selected command through the Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). Build the modified Android project with `./gradlew assembleDebug` and install the resulting APK. The bridge source is not included in this repository yet.
+The Android bridge is a separate modification to KDE Connect Android. It registers `PebbleRunCommandService` for `io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH`. It sends command names to the watch and invokes the selected command through the Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the dependency, manifest, build, and configuration instructions. The bridge service source file is not yet included in this repository.
 
 ## Troubleshooting
 
@@ -49,4 +50,4 @@ The Android bridge is a separate modification to KDE Connect Android. It registe
 
 ## Status
 
-The watch app and Android bridge have been tested together. This repository is being assembled; the watch source and modified Android bridge still need to be uploaded before others can build the complete integration.
+The watch app and Android bridge have been tested together. The watch app source is in this repository, and the Android bridge integration guide is now included. The Android service source still needs to be added before others can build the complete integration from this repository alone.
