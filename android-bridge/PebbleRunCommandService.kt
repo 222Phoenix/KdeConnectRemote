@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
+import org.kde.kdeconnect.plugins.pebble.PebblePlugin
 import java.util.UUID
 
 class PebbleRunCommandService : BasePebbleListenerService() {
@@ -70,7 +71,9 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     private fun refreshDevice(device: Device) {
         val id = device.deviceId
-        val plugin = if (device.isReachable) device.getPlugin<RunCommandPlugin>() else null
+        val plugin = if (device.isReachable && device.getPlugin<PebblePlugin>() != null) {
+            device.getPlugin<RunCommandPlugin>()
+        } else null
         val old = commandCallbacks[id]
 
         if (old?.first !== plugin) {
@@ -98,7 +101,11 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     private suspend fun syncCommands() {
         val devices = kdeConnect.devices.values
-            .filter { it.isReachable && it.getPlugin<RunCommandPlugin>() != null }
+            .filter {
+                it.isReachable &&
+                    it.getPlugin<PebblePlugin>() != null &&
+                    it.getPlugin<RunCommandPlugin>() != null
+            }
 
         val device = devices.firstOrNull()
         val plugin = device?.getPlugin<RunCommandPlugin>()
@@ -157,7 +164,11 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             }
 
             val device = kdeConnect.devices.values
-                .firstOrNull { it.isReachable && it.getPlugin<RunCommandPlugin>() != null }
+                .firstOrNull {
+                    it.isReachable &&
+                        it.getPlugin<PebblePlugin>() != null &&
+                        it.getPlugin<RunCommandPlugin>() != null
+                }
 
             val plugin = device?.getPlugin<RunCommandPlugin>()
             val command = plugin?.commandList?.getOrNull(index)
