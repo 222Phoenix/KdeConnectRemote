@@ -14,7 +14,7 @@ static Window *s_main_window;
 static MenuLayer *s_menu_layer;
 static Layer *s_header_layer;
 
-#define HEADER_HEIGHT 26
+#define HEADER_HEIGHT 32
 #define ROW_HEIGHT 50
 #define TEXT_INSET 12
 
@@ -32,7 +32,7 @@ static void header_draw(Layer *layer, GContext *ctx) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
   graphics_context_set_text_color(ctx, GColorWhite);
-  graphics_draw_text(ctx, buffer, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+  graphics_draw_text(ctx, buffer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
                      GRect(0, 1, bounds.size.w, HEADER_HEIGHT - 1),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
