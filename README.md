@@ -16,8 +16,9 @@ The Pebble app displays command names and sends the selected command index to a 
 
 1. Pair your computer and phone in KDE Connect and enable Run Commands.
 2. Install the modified Android app containing the Pebble bridge. The official app alone does not include it. A debug build has a separate package and pairing identity; pair it separately if using both versions.
-3. Configure commands in the Android KDE Connect app for the paired computer.
-4. Install the Pebble app and open it while the phone and computer are reachable. Select a command from the menu.
+3. In KDE Connect's plugin settings for that computer, enable **Pebble watch**.
+4. Configure commands in the Android KDE Connect app for the paired computer.
+5. Install the Pebble app and open it while the phone and computer are reachable. Select a command from the menu.
 
 Example commands (Linux):
 
@@ -40,7 +41,7 @@ pebble install
 
 For wireless installation, enable the Pebble developer connection and use the options shown by `pebble install --help` for your setup. The build produces a PBW in `build/`.
 
-The Android bridge is a separate modification to KDE Connect Android. It registers `PebbleRunCommandService` for `io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH`. It sends command names to the watch and invokes the selected command through the Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the dependency, manifest, build, and configuration instructions. The complete bridge service source is in [`android-bridge/PebbleRunCommandService.kt`](android-bridge/PebbleRunCommandService.kt).
+The Android integration adds a native **Pebble watch** plugin to KDE Connect's per-device plugin list. Enable it for the computer you want to control. The PebbleKit listener service sends command names to the watch and invokes the selected command through KDE Connect's existing Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the source files, dependency, manifest, build, and configuration instructions.
 
 ## Troubleshooting
 
@@ -50,4 +51,4 @@ The Android bridge is a separate modification to KDE Connect Android. It registe
 
 ## Status
 
-The watch app source, Android bridge service, and integration instructions are included in this repository. The Android service must still be integrated into and built as part of KDE Connect Android; see the bridge guide.
+The watch app source, Android bridge service, native KDE Connect plugin source, and integration instructions are included in this repository. The Android integration must still be built into KDE Connect Android; see the bridge guide.
