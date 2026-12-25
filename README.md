@@ -27,14 +27,6 @@ A native **Pebble watch** plugin adds an explicit, per-computer opt-in in KDE Co
 
 The watch displays the configured command names. Select a command to run it on the computer.
 
-## Tailscale and local KDE Connect networking
-
-Tailscale can remain connected on the Android phone, including with the GL-MT6000 router selected as the exit node. The exit node itself is not the problem.
-
-In this setup, enabling the phone's private DNS app interfered with KDE Connect connectivity and the Pebble command list. With the private DNS app disabled, the router exit node works. If commands disappear, temporarily disable the private DNS app and recheck KDE Connect before changing Tailscale settings.
-
-With no exit node selected, Tailscale still provides private device-to-device access; ordinary internet traffic uses the phone's normal connection. The ThinkPad can remain connected to Tailscale.
-
 ## Example Linux commands
 
 - Suspend: `systemctl suspend`
@@ -72,7 +64,6 @@ The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. It
 ## Troubleshooting
 
 - **Empty command list:** Confirm that commands are configured in the Android KDE Connect app instance paired with the computer, the computer is reachable, and **Pebble watch** is enabled for that computer.
-- **Commands disappear with Tailscale and private DNS on Android:** Temporarily disable the private DNS app and recheck. The router exit node can remain selected.
 - **No response:** Check the Pebble-to-phone connection, KDE Connect pairing, and that the modified Android build is installed.
 - **Commands differ between regular and debug apps:** Android treats different application IDs as separate app installations with separate data and pairing identities. Configure commands and pair the computer in the app instance that contains the bridge.
 - **More than one computer has Pebble watch enabled:** The current bridge selects the first reachable matching computer. There is not yet a device selector on the watch.
