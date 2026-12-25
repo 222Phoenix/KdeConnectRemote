@@ -12,7 +12,7 @@ This directory contains the Android-side integration for KdeConnectRemote.
 4. The user selects a command on the Pebble.
 5. Android invokes the selected command through KDE Connect's `RunCommandPlugin`.
 
-The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change.
+The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change. The native **Pebble watch** plugin is an opt-in per-device toggle; it does not add a new KDE Connect network protocol.
 
 ## Requirements
 
@@ -23,9 +23,10 @@ The service refreshes the command list when KDE Connect devices, plugins, or Run
 
 ## Integration
 
-Copy [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) into this path in the KDE Connect Android source tree:
+Copy the two Kotlin files into the KDE Connect Android source tree:
 
-`src/main/java/org/kde/kdeconnect/pebble/PebbleRunCommandService.kt`
+- [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) → `src/main/java/org/kde/kdeconnect/pebble/PebbleRunCommandService.kt`
+- [`PebblePlugin.kt`](PebblePlugin.kt) → `src/main/java/org/kde/kdeconnect/plugins/pebble/PebblePlugin.kt`
 
 ### 1. Add the PebbleKit dependency
 
@@ -47,7 +48,18 @@ In the app module's `build.gradle.kts`, add:
 implementation(libs.pebblekit)
 ```
 
-### 2. Register the Android service
+### 2. Add the plugin name and description
+
+In `src/main/res/values/strings.xml`, add these entries inside `<resources>`:
+
+```xml
+<string name="pref_plugin_pebble">Pebble watch</string>
+<string name="pref_plugin_pebble_desc">Run this computer's KDE Connect commands from a Pebble watch</string>
+```
+
+The `@LoadablePlugin` annotation is discovered by KDE Connect's existing KSP plugin index; no separate plugin registry entry is required.
+
+### 3. Register the Android service
 
 Inside the `<application>` element in `src/main/AndroidManifest.xml`, add:
 
@@ -61,7 +73,7 @@ Inside the `<application>` element in `src/main/AndroidManifest.xml`, add:
 </service>
 ```
 
-### 3. Build and install
+### 4. Build and install
 
 From the KDE Connect Android source directory:
 
@@ -86,7 +98,7 @@ The watch displays configured command names. KDE Connect handles execution on th
 
 ## Device selection
 
-The current implementation uses the first reachable KDE Connect device with Run Commands support. There is no watch-side device selector yet.
+The current implementation uses the first reachable device for which the **Pebble watch** plugin is enabled and Run Commands is available. Enable **Pebble watch** in KDE Connect's plugin settings for the computer you want to control. If enabled on more than one computer, the first reachable matching device is selected; there is no watch-side device selector yet.
 
 ## Message protocol
 
@@ -106,4 +118,4 @@ The current implementation uses the first reachable KDE Connect device with Run 
 
 ## Source
 
-The complete Android service source is included in this directory: [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt).
+The Android integration source is included in this directory: [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) and [`PebblePlugin.kt`](PebblePlugin.kt).
