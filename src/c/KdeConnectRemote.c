@@ -15,7 +15,7 @@ static MenuLayer *s_menu_layer;
 static Layer *s_header_layer;
 
 #define HEADER_HEIGHT 26
-#define ROW_HEIGHT 40
+#define ROW_HEIGHT 50
 #define TEXT_INSET 12
 
 static void header_draw(Layer *layer, GContext *ctx) {
@@ -60,13 +60,13 @@ static void menu_draw_row(GContext *ctx, const Layer *cell_layer,
   graphics_context_set_text_color(
       ctx, menu_cell_layer_is_highlighted(cell_layer) ? GColorWhite : GColorBlack);
   graphics_draw_text(ctx, s_commands[cell_index->row],
-                     fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+                     fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD),
                      GRect(TEXT_INSET, 2, bounds.size.w - TEXT_INSET - 5,
                            bounds.size.h - 4),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-  graphics_context_set_stroke_color(ctx, GColorLightGray);
-  graphics_draw_line(ctx, GPoint(TEXT_INSET, bounds.size.h - 1),
-                     GPoint(bounds.size.w - 5, bounds.size.h - 1));
+  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_draw_line(ctx, GPoint(0, bounds.size.h - 1),
+                     GPoint(bounds.size.w - 1, bounds.size.h - 1));
 }
 
 static uint16_t menu_get_num_rows(MenuLayer *menu_layer,
