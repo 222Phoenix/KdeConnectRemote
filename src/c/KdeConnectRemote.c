@@ -12,6 +12,39 @@
 
 static Window *s_main_window;
 static MenuLayer *s_menu_layer;
+static Layer *s_header_layer;
+
+#define HEADER_HEIGHT 26
+#define ROW_HEIGHT 40
+#define TEXT_INSET 12
+
+static void header_draw(Layer *layer, GContext *ctx) {
+  GRect bounds = layer_get_bounds(layer);
+  time_t now = time(NULL);
+  struct tm *t = localtime(&now);
+  char buffer[16];
+  if (clock_is_24h_style()) {
+    strftime(buffer, sizeof(buffer), "%H:%M", t);
+  } else {
+    strftime(buffer, sizeof(buffer), "%I:%M %p", t);
+    if (buffer[0] == '0') memmove(buffer, buffer + 1, strlen(buffer));
+  }
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, bounds, 0, GCornerNone);
+  graphics_context_set_text_color(ctx, GColorWhite);
+  graphics_draw_text(ctx, buffer, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                     GRect(0, 1, bounds.size.w, HEADER_HEIGHT - 1),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
+static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
+  if (s_header_layer) layer_mark_dirty(s_header_layer);
+}
+
+static int16_t menu_row_height(MenuLayer *menu_layer, MenuIndex *index,
+                               void *context) {
+  return ROW_HEIGHT;
+}
 
 static char s_commands[MAX_COMMANDS][COMMAND_NAME_LENGTH + 1];
 static int s_command_count = 0;
@@ -23,9 +56,16 @@ static void menu_draw_row(GContext *ctx, const Layer *cell_layer,
     return;
   }
 
-  menu_cell_basic_draw(ctx, cell_layer,
-                       s_commands[cell_index->row],
-                       NULL, NULL);
+  GRect bounds = layer_get_bounds(cell_layer);
+  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_draw_text(ctx, s_commands[cell_index->row],
+                     fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+                     GRect(TEXT_INSET, 2, bounds.size.w - TEXT_INSET - 5,
+                           bounds.size.h - 4),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+  graphics_context_set_stroke_color(ctx, GColorLightGray);
+  graphics_draw_line(ctx, GPoint(TEXT_INSET, bounds.size.h - 1),
+                     GPoint(bounds.size.w - 5, bounds.size.h - 1));
 }
 
 static uint16_t menu_get_num_rows(MenuLayer *menu_layer,
@@ -107,10 +147,15 @@ static void main_window_load(Window *window) {
   Layer *window_layer = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(window_layer);
 
-  s_menu_layer = menu_layer_create(bounds);
+  s_header_layer = layer_create(GRect(0, 0, bounds.size.w, HEADER_HEIGHT));
+  layer_set_update_proc(s_header_layer, header_draw);
+  layer_add_child(window_layer, s_header_layer);
+  s_menu_layer = menu_layer_create(GRect(0, HEADER_HEIGHT, bounds.size.w,
+                                         bounds.size.h - HEADER_HEIGHT));
   menu_layer_set_callbacks(s_menu_layer, NULL, (MenuLayerCallbacks) {
     .get_num_rows = menu_get_num_rows,
     .draw_row = menu_draw_row,
+    .get_cell_height = menu_row_height,
     .select_click = menu_select
   });
 
@@ -121,6 +166,8 @@ static void main_window_load(Window *window) {
 static void main_window_unload(Window *window) {
   menu_layer_destroy(s_menu_layer);
   s_menu_layer = NULL;
+  layer_destroy(s_header_layer);
+  s_header_layer = NULL;
 }
 
 static void init(void) {
@@ -137,10 +184,12 @@ static void init(void) {
   app_message_register_inbox_dropped(inbox_dropped);
   app_message_register_outbox_failed(outbox_failed);
 
+  tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
   app_message_open(256, 64);
 }
 
 static void deinit(void) {
+  tick_timer_service_unsubscribe();
   window_destroy(s_main_window);
 }
 
