@@ -27,7 +27,15 @@ A native **Pebble watch** plugin adds an explicit, per-computer opt-in in KDE Co
 
 The watch displays the configured command names. Select a command to run it on the computer.
 
-### Example Linux commands
+## Tailscale and local KDE Connect networking
+
+Tailscale can remain connected on the Android phone with **Exit node: None**. This keeps the phone on the Tailscale VPN for private access to other Tailscale devices, while ordinary internet traffic uses the phone's normal network connection.
+
+In testing, selecting the GL-MT6000 home router as the phone's Tailscale exit node caused KDE Connect commands to disappear after a delay. With the exit node set to **None**, the commands remained available. Disconnecting Tailscale on the phone also restored KDE Connect, but is not necessary when using **None**.
+
+For this setup, leave the phone's Tailscale exit node set to **None** when using KDE Connect/Pebble commands. The ThinkPad can remain connected to Tailscale. An exit node is only needed when you specifically want the phone's internet traffic routed through that exit node (for example, to use your home internet connection while away).
+
+## Example Linux commands
 
 - Suspend: `systemctl suspend`
 - Lock: `loginctl lock-session`
@@ -64,6 +72,7 @@ The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. It
 ## Troubleshooting
 
 - **Empty command list:** Confirm that commands are configured in the Android KDE Connect app instance paired with the computer, the computer is reachable, and **Pebble watch** is enabled for that computer.
+- **Commands disappear while using Tailscale on Android:** Set the phone's Tailscale **Exit node** to **None**. Tailscale can stay connected; the exit node is not required for private Tailscale device-to-device access.
 - **No response:** Check the Pebble-to-phone connection, KDE Connect pairing, and that the modified Android build is installed.
 - **Commands differ between regular and debug apps:** Android treats different application IDs as separate app installations with separate data and pairing identities. Configure commands and pair the computer in the app instance that contains the bridge.
 - **More than one computer has Pebble watch enabled:** The current bridge selects the first reachable matching computer. There is not yet a device selector on the watch.
