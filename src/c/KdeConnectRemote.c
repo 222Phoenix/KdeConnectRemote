@@ -57,7 +57,8 @@ static void menu_draw_row(GContext *ctx, const Layer *cell_layer,
   }
 
   GRect bounds = layer_get_bounds(cell_layer);
-  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_context_set_text_color(
+      ctx, menu_cell_layer_is_highlighted(cell_layer) ? GColorWhite : GColorBlack);
   graphics_draw_text(ctx, s_commands[cell_index->row],
                      fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
                      GRect(TEXT_INSET, 2, bounds.size.w - TEXT_INSET - 5,
