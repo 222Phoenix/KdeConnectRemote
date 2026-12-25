@@ -35,6 +35,9 @@ static void header_draw(Layer *layer, GContext *ctx) {
   graphics_draw_text(ctx, buffer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
                      GRect(0, 1, bounds.size.w, HEADER_HEIGHT - 1),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_context_set_stroke_color(ctx, GColorLightGray);
+  graphics_draw_line(ctx, GPoint(0, bounds.size.h - 1),
+                     GPoint(bounds.size.w - 1, bounds.size.h - 1));
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -64,7 +67,7 @@ static void menu_draw_row(GContext *ctx, const Layer *cell_layer,
                      GRect(TEXT_INSET, 2, bounds.size.w - TEXT_INSET - 5,
                            bounds.size.h - 4),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_context_set_stroke_color(ctx, GColorLightGray);
   graphics_draw_line(ctx, GPoint(0, bounds.size.h - 1),
                      GPoint(bounds.size.w - 1, bounds.size.h - 1));
 }
