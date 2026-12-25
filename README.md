@@ -1,26 +1,33 @@
 # KdeConnectRemote
 
-A simple Pebble watch app equivalent to the KDE Connect Android Run Commands widget. Browse and execute commands configured in KDE Connect from your wrist.
+A Pebble watch app that provides wrist access to commands configured in KDE Connect Android's **Run Commands** plugin. Browse command names and execute the selected command on a paired computer.
 
 ## How it works
 
-The Pebble app displays command names and sends the selected command index to a custom Android KDE Connect bridge. The bridge resolves the selection and asks KDE Connect to run the configured command on the paired computer. The watch does not receive raw command strings.
+The Pebble app requests the available command list from an Android bridge. The bridge uses KDE Connect's existing Run Commands plugin to retrieve command names and execute the selected command. The watch sends a command index, not a shell command string.
+
+A native **Pebble watch** plugin adds an explicit, per-computer opt-in in KDE Connect Android. The bridge only exposes commands from reachable computers where both **Pebble watch** and **Run Commands** are available and enabled.
 
 ## Requirements
 
-- A computer running KDE Connect with Run Commands enabled.
-- An Android phone paired with the computer, running the modified KDE Connect Android app with the Pebble bridge.
-- A compatible Pebble watch paired with the phone. Developed and tested on Pebble Time 2 (emery).
+- A computer running KDE Connect with Run Commands configured.
+- An Android phone paired with that computer.
+- A KDE Connect Android build that includes the Pebble bridge service and native Pebble watch plugin.
+- A compatible Pebble watch paired with the phone. Developed and tested with Pebble Time 2 (emery).
+
+**Important:** The Pebble bridge is integrated into the KDE Connect Android app; it is not a separately installable plugin APK. The standard, unmodified KDE Connect Android app does not include this integration. Build the modified KDE Connect Android source as described in [Android bridge integration](android-bridge/README.md).
 
 ## Setup
 
-1. Pair your computer and phone in KDE Connect and enable Run Commands.
-2. Install the modified Android app containing the Pebble bridge. The official app alone does not include it. A debug build has a separate package and pairing identity; pair it separately if using both versions.
-3. In KDE Connect's plugin settings for that computer, enable **Pebble watch**.
-4. Configure commands in the Android KDE Connect app for the paired computer.
-5. Install the Pebble app and open it while the phone and computer are reachable. Select a command from the menu.
+1. Configure the desired commands in KDE Connect Android's **Run Commands** plugin for your computer.
+2. Build and install the modified KDE Connect Android app using the [Android bridge integration guide](android-bridge/README.md).
+3. Pair the phone and computer in KDE Connect and make sure the computer is reachable.
+4. In the phone's KDE Connect device settings for that computer, enable **Pebble watch**. This toggle is off by default and is independent for each computer.
+5. Install and open KdeConnectRemote on the Pebble while the phone and computer are reachable.
 
-Example commands (Linux):
+The watch displays the configured command names. Select a command to run it on the computer.
+
+### Example Linux commands
 
 - Suspend: `systemctl suspend`
 - Lock: `loginctl lock-session`
@@ -30,9 +37,20 @@ Example commands (Linux):
 
 Use commands appropriate for your own system and test them first.
 
+## Verified behavior
+
+The native **Pebble watch** plugin and bridge have been built and tested together in a modified KDE Connect Android debug build.
+
+The per-device toggle was verified on a paired computer:
+- With **Pebble watch** enabled, that computer's Run Commands appear on the watch.
+- With **Pebble watch** disabled, that computer's commands are no longer exposed.
+- Re-enabling the plugin makes the commands available again.
+
+The watch interface is intentionally unchanged; the plugin adds per-device access control rather than a different watch screen.
+
 ## Development
 
-The watch project uses the Pebble SDK and targets `emery`. From the project directory:
+The watch project uses the Pebble SDK and targets `emery`. From the watch project directory:
 
 ```bash
 pebble build
@@ -41,14 +59,15 @@ pebble install
 
 For wireless installation, enable the Pebble developer connection and use the options shown by `pebble install --help` for your setup. The build produces a PBW in `build/`.
 
-The Android integration adds a native **Pebble watch** plugin to KDE Connect's per-device plugin list. Enable it for the computer you want to control. The PebbleKit listener service sends command names to the watch and invokes the selected command through KDE Connect's existing Run Commands plugin. The AppMessage keys are 10000 (type), 10001 (index), and 10002 (name). See [Android bridge integration](android-bridge/README.md) for the source files, dependency, manifest, build, and configuration instructions.
+The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. Its service and plugin source, manifest registration, dependency setup, build instructions, and protocol details are documented in [Android bridge integration](android-bridge/README.md).
 
 ## Troubleshooting
 
-- Empty menu: verify commands are configured in the Android app instance paired with the computer, and that the computer is reachable.
-- No response: check the watch-to-phone connection, the modified Android build, and the KDE Connect pairing.
-- Commands differ between regular and debug apps: each has separate app data and pairing identity.
+- **Empty command list:** Confirm that commands are configured in the Android KDE Connect app instance paired with the computer, the computer is reachable, and **Pebble watch** is enabled for that computer.
+- **No response:** Check the Pebble-to-phone connection, KDE Connect pairing, and that the modified Android build is installed.
+- **Commands differ between regular and debug apps:** Android treats different application IDs as separate app installations with separate data and pairing identities. Configure commands and pair the computer in the app instance that contains the bridge.
+- **More than one computer has Pebble watch enabled:** The current bridge selects the first reachable matching computer. There is not yet a device selector on the watch.
 
-## Status
+## Project status
 
-The watch app source, Android bridge service, native KDE Connect plugin source, and integration instructions are included in this repository. The Android integration must still be built into KDE Connect Android; see the bridge guide.
+The Pebble watch app, Android bridge service, native per-device plugin, and integration instructions are included in this repository. The Android source integration must be built into KDE Connect Android; this repository does not provide a standalone Android plugin APK.
