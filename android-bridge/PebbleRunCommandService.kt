@@ -38,13 +38,17 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.d(TAG, "Service created")
         pebbleSender = DefaultPebbleSender(applicationContext)
         kdeConnect.addDeviceListChangedCallback(TAG, deviceListCallback)
+        Log.d(TAG, "Registered KDE Connect device-list callback")
         refreshDevices()
     }
 
     private fun refreshDevices() {
+        Log.d(TAG, "refreshDevices() started")
         val currentDevices = kdeConnect.devices.values.toList()
+        Log.d(TAG, "KDE Connect currently reports ${currentDevices.size} device(s)")
 
         deviceListeners.keys.toList().forEach { id ->
             if (currentDevices.none { it.deviceId == id }) {
@@ -58,6 +62,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         }
 
         currentDevices.forEach { device ->
+            Log.d(TAG, "Checking device ${device.name}: reachable=${device.isReachable}, PebblePlugin=${device.getPlugin<PebblePlugin>() != null}, RunCommandPlugin=${device.getPlugin<RunCommandPlugin>() != null}")
             if (!deviceListeners.containsKey(device.deviceId)) {
                 val listener = Device.PluginsChangedListener {
                     serviceScope.launch { refreshDevice(device) }
@@ -67,10 +72,12 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             }
             refreshDevice(device)
         }
+        Log.d(TAG, "refreshDevices() finished")
     }
 
     private fun refreshDevice(device: Device) {
         val id = device.deviceId
+        Log.d(TAG, "refreshDevice(${device.name}) started: reachable=${device.isReachable}")
         val plugin = if (device.isReachable && device.getPlugin<PebblePlugin>() != null) {
             device.getPlugin<RunCommandPlugin>()
         } else null
@@ -94,12 +101,19 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
         if (plugin != null) {
             Log.d(TAG, "Device ${device.name}: ${plugin.commandList.size} Run Commands")
+        } else {
+            Log.d(TAG, "Device ${device.name}: no eligible Run Command plugin")
         }
 
-        serviceScope.launch { syncCommands() }
+        serviceScope.launch {
+            Log.d(TAG, "refreshDevice() requesting command sync")
+            syncCommands()
+        }
+        Log.d(TAG, "refreshDevice(${device.name}) finished")
     }
 
     private suspend fun syncCommands() {
+        Log.d(TAG, "syncCommands() started")
         val devices = kdeConnect.devices.values
             .filter {
                 it.isReachable &&
@@ -107,17 +121,21 @@ class PebbleRunCommandService : BasePebbleListenerService() {
                     it.getPlugin<RunCommandPlugin>() != null
             }
 
+        Log.d(TAG, "syncCommands(): ${devices.size} eligible device(s)")
         val device = devices.firstOrNull()
         val plugin = device?.getPlugin<RunCommandPlugin>()
 
         if (device == null || plugin == null) {
+            Log.d(TAG, "syncCommands(): no eligible device; sending MSG_EMPTY")
             sendMessage(
                 10000 to PebbleDictionaryItem.Int32(MSG_EMPTY),
             )
+            Log.d(TAG, "syncCommands() finished with empty device list")
             return
         }
 
         val commands = plugin.commandList
+        Log.d(TAG, "syncCommands(): using ${device.name}, ${commands.size} command(s)")
         sendMessage(
             10000 to PebbleDictionaryItem.Int32(MSG_BEGIN),
         )
@@ -135,14 +153,18 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         )
 
         Log.d(TAG, "Sent ${commands.size} commands from ${device.name}")
+        Log.d(TAG, "syncCommands() finished")
     }
 
     private suspend fun sendMessage(vararg entries: Pair<Int, PebbleDictionaryItem>) {
         val dictionary = entries.associate { (key, value) -> key.toUInt() to value }
+        val messageType = (dictionary[10000u] as? PebbleDictionaryItem.Int32)?.value
         try {
+            Log.d(TAG, "Sending Pebble message type=$messageType")
             pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
+            Log.d(TAG, "Pebble message type=$messageType sent successfully")
         } catch (e: Exception) {
-            Log.e(TAG, "Unable to send Pebble message", e)
+            Log.e(TAG, "Unable to send Pebble message type=$messageType", e)
         }
     }
 
@@ -203,14 +225,20 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     override fun onAppOpened(watchappUUID: UUID, watch: WatchIdentifier) {
         if (watchappUUID != WATCH_APP_UUID) return
-        Log.d(TAG, "Pebble app opened")
+        Log.d(TAG, "Pebble app opened; launching startup coroutine")
         serviceScope.launch {
+            Log.d(TAG, "Startup coroutine entered")
             try {
+                Log.d(TAG, "Calling startAppOnTheWatch()")
                 pebbleSender.startAppOnTheWatch(WATCH_APP_UUID)
+                Log.d(TAG, "startAppOnTheWatch() completed")
+                Log.d(TAG, "Calling refreshDevices() from app-open handler")
                 refreshDevices()
+                Log.d(TAG, "Calling syncCommands() from app-open handler")
                 syncCommands()
+                Log.d(TAG, "App-open startup sequence completed")
             } catch (e: Exception) {
-                Log.e(TAG, "Unable to open Pebble app", e)
+                Log.e(TAG, "App-open startup sequence failed", e)
             }
         }
     }
