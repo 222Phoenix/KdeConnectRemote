@@ -1,6 +1,6 @@
 # KDE Connect Android Bridge
 
-This directory contains the Android-side integration for KdeConnectRemote. The modified KDE Connect Android debug build used during development also includes an experimental LAN automatic-reconnect change documented in [the reconnect notes](reconnect/README.md).
+This directory contains the Android-side integration for KdeConnectRemote. The modified KDE Connect Android debug build used during development also includes a LAN automatic-reconnect change documented in [the reconnect notes](reconnect/README.md); laptop sleep/wake recovery has been confirmed in a user test.
 
 [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) connects the Pebble watch app to KDE Connect's existing Run Commands plugin using Rebble PebbleKit 2.
 
@@ -84,7 +84,7 @@ From the KDE Connect Android source directory:
 adb install -r build/outputs/apk/debug/kdeconnect-android-debug.apk
 ```
 
-The tested integration built successfully with Android minimum SDK 24. The debug APK built in the development checkout contains both the Pebble bridge and the experimental LAN reconnect change. See [the reconnect notes](reconnect/README.md) for behavior and current verification status. The APK binary and exact reconnect source diff are not yet published in this repository. The APK output path above is relative to the KDE Connect Android project root. Other local build configuration changes may be needed depending on the checkout and build environment.
+The tested integration built successfully with Android minimum SDK 24. The debug APK built in the development checkout contains both the Pebble bridge and the LAN reconnect change. See [the reconnect notes](reconnect/README.md) for behavior, test conditions, and remaining validation. The APK binary and exact reconnect source diff are not yet published in this repository. The APK output path above is relative to the KDE Connect Android project root. Other local build configuration changes may be needed depending on the checkout and build environment.
 
 ## Command configuration
 
