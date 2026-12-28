@@ -59,7 +59,7 @@ pebble install
 
 For wireless installation, enable the Pebble developer connection and use the options shown by `pebble install --help` for your setup. The build produces a PBW in `build/`.
 
-The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. Its service and plugin source, manifest registration, dependency setup, build instructions, and protocol details are documented in [Android bridge integration](android-bridge/README.md).
+The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. Its service and plugin source, manifest registration, dependency setup, build instructions, and protocol details are documented in [Android bridge integration](android-bridge/README.md). The modified Android debug build also includes an experimental LAN automatic-reconnect change; see the [reconnect notes](android-bridge/reconnect/README.md). The reconnect behavior is not yet verified as a reliable fix, and the exact KDE Connect source diff still needs to be committed.
 
 ## Troubleshooting
 
@@ -70,4 +70,4 @@ The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. It
 
 ## Project status
 
-The Pebble watch app, Android bridge service, native per-device plugin, and integration instructions are included in this repository. The Android source integration must be built into KDE Connect Android; this repository does not provide a standalone Android plugin APK.
+The Pebble watch app, Android bridge service, native per-device plugin, and integration instructions are included in this repository. The modified KDE Connect Android debug APK built during development contains both the Pebble bridge and the experimental reconnect change. The APK binary and exact reconnect source diff are not currently published here; build the Android app from its modified source checkout as described in the bridge documentation.
