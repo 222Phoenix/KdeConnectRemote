@@ -1,6 +1,6 @@
 # LAN automatic reconnect patch
 
-This documents the experimental reconnect change included in the modified KDE Connect Android debug APK used alongside the Pebble bridge.
+This documents the LAN reconnect change included in the modified KDE Connect Android debug APK used alongside the Pebble bridge.
 
 ## Purpose
 
@@ -36,11 +36,11 @@ The resulting debug APK contains both the Pebble integration and this LAN reconn
 
 ## Verification status
 
-**Experimental; automatic reconnect is not yet confirmed reliable.**
+**Sleep/wake reconnect has now been confirmed in a user test.**
 
-The modified Android debug build completed successfully and was installed. In a sleep/resume test, the computer resumed but the Pebble watch did not receive commands until KDE Connect was opened on the phone. That means the reconnect change has not yet demonstrated that it removes the need to open the phone app.
+The laptop was put to sleep and resumed, and the connection recovered without manually opening KDE Connect on the phone. During the earlier unsuccessful test, Android Wireless debugging was not enabled on that Wi-Fi network; it is now enabled. Because that setting changed between tests, record it as part of the test conditions rather than assuming it was irrelevant.
 
-Treat this as an in-progress experiment, not a confirmed fix. Further testing should capture Android and desktop KDE Connect logs across sleep/resume and verify that identity rebroadcasts lead to a new link.
+This is a successful confirmation of the observed sleep/wake scenario, but broader reliability across network changes, longer sleep periods, and different connection paths still needs testing.
 
 ## Source availability
 
