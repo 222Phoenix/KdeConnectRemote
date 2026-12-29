@@ -131,3 +131,25 @@ The current implementation uses the first reachable device for which the **Pebbl
 ## Source
 
 The Android integration source is included in this directory: [`PebbleRunCommandService.kt`](PebbleRunCommandService.kt) and [`PebblePlugin.kt`](PebblePlugin.kt).
+
+## Latest build verification (2026-12-29)
+
+The updated `PebbleRunCommandService.kt` was copied into the KDE Connect Android source checkout on a CachyOS ThinkPad T14s and built successfully with:
+
+```bash
+./gradlew assembleDebug
+```
+
+Gradle reported `BUILD SUCCESSFUL`. The resulting APK was found at:
+
+```
+build/outputs/apk/debug/kdeconnect-android-debug.apk
+```
+
+It was installed successfully on a Motorola Razr Plus 2025 using ADB:
+
+```bash
+adb install -r build/outputs/apk/debug/kdeconnect-android-debug.apk
+```
+
+ADB reported `Success`. This confirms compilation and installation; the sleep/wake command-menu behavior still needs an on-device Pebble test. The generated APK itself remains a local build artifact and is not attached to this repository.
