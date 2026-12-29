@@ -12,7 +12,7 @@ This directory contains the Android-side integration for KdeConnectRemote. The m
 4. The user selects a command on the Pebble.
 5. Android invokes the selected command through KDE Connect's `RunCommandPlugin`.
 
-The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change. It also rechecks device reachability every 5 seconds because a computer entering sleep does not always produce a device-list or plugin callback. When no eligible computer is reachable, Android sends the `MSG_EMPTY` message so the watch clears its menu; commands are sent again when a computer becomes reachable. The native **Pebble watch** plugin is an opt-in per-device toggle, disabled by default; it does not add a new KDE Connect network protocol.
+The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change. It also rechecks device reachability every 5 seconds because a computer entering sleep does not always produce a device-list or plugin callback. The service caches the last successfully sent state and only updates the watch when the reachable-device state or command list changes (or when the Pebble app opens), avoiding repeated Bluetooth messages during polling. When no eligible computer is reachable, Android sends `MSG_EMPTY` once so the watch clears its menu; commands are sent again when a computer becomes reachable. The native **Pebble watch** plugin is an opt-in per-device toggle, disabled by default; it does not add a new KDE Connect network protocol.
 
 ## Requirements
 
