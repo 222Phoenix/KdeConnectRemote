@@ -43,6 +43,16 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         kdeConnect.addDeviceListChangedCallback(TAG, deviceListCallback)
         Log.d(TAG, "Registered KDE Connect device-list callback")
         refreshDevices()
+
+        // KDE Connect reachability can change without a device-list or plugin callback.
+        // Poll it so stale commands are cleared from the watch after a computer sleeps,
+        // and restored automatically when that computer becomes reachable again.
+        serviceScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(5_000)
+                syncCommands()
+            }
+        }
     }
 
     private fun refreshDevices() {
