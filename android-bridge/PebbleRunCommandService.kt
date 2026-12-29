@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
@@ -22,6 +24,8 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     private val serviceScope = MainScope()
     private lateinit var pebbleSender: DefaultPebbleSender
+    private val syncMutex = Mutex()
+    private var lastSentSnapshot: String? = null
 
     override val coroutineScope: CoroutineScope
         get() = serviceScope
@@ -122,7 +126,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         Log.d(TAG, "refreshDevice(${device.name}) finished")
     }
 
-    private suspend fun syncCommands() {
+    private suspend fun syncCommands(force: Boolean = false) = syncMutex.withLock {
         Log.d(TAG, "syncCommands() started")
         val devices = kdeConnect.devices.values
             .filter {
@@ -136,45 +140,64 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         val plugin = device?.getPlugin<RunCommandPlugin>()
 
         if (device == null || plugin == null) {
+            if (!force && lastSentSnapshot == EMPTY_SNAPSHOT) {
+                Log.d(TAG, "syncCommands(): empty state unchanged; skipping watch update")
+                return@withLock
+            }
             Log.d(TAG, "syncCommands(): no eligible device; sending MSG_EMPTY")
-            sendMessage(
-                10000 to PebbleDictionaryItem.Int32(MSG_EMPTY),
-            )
+            if (sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_EMPTY))) {
+                lastSentSnapshot = EMPTY_SNAPSHOT
+            }
             Log.d(TAG, "syncCommands() finished with empty device list")
-            return
+            return@withLock
         }
 
         val commands = plugin.commandList
-        Log.d(TAG, "syncCommands(): using ${device.name}, ${commands.size} command(s)")
-        sendMessage(
-            10000 to PebbleDictionaryItem.Int32(MSG_BEGIN),
-        )
-
-        commands.forEachIndexed { index, command ->
-            sendMessage(
-                10000 to PebbleDictionaryItem.Int32(MSG_COMMAND),
-                10001 to PebbleDictionaryItem.Int32(index),
-                10002 to PebbleDictionaryItem.Text(command.name.take(40)),
-            )
+        val snapshot = device.deviceId + "|" + commands.joinToString("\u001F") {
+            "${it.key}\u001E${it.name}"
+        }
+        if (!force && snapshot == lastSentSnapshot) {
+            Log.d(TAG, "syncCommands(): command list unchanged; skipping watch update")
+            return@withLock
         }
 
-        sendMessage(
-            10000 to PebbleDictionaryItem.Int32(MSG_END),
-        )
+        Log.d(TAG, "syncCommands(): using ${device.name}, ${commands.size} command(s)")
+        var sent = sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_BEGIN))
 
-        Log.d(TAG, "Sent ${commands.size} commands from ${device.name}")
+        commands.forEachIndexed { index, command ->
+            if (sent) {
+                sent = sendMessage(
+                    10000 to PebbleDictionaryItem.Int32(MSG_COMMAND),
+                    10001 to PebbleDictionaryItem.Int32(index),
+                    10002 to PebbleDictionaryItem.Text(command.name.take(40)),
+                )
+            }
+        }
+
+        if (sent) {
+            sent = sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_END))
+        }
+
+        if (sent) {
+            lastSentSnapshot = snapshot
+            Log.d(TAG, "Sent ${commands.size} commands from ${device.name}")
+        } else {
+            Log.w(TAG, "Command sync incomplete; next poll will retry")
+        }
         Log.d(TAG, "syncCommands() finished")
     }
 
-    private suspend fun sendMessage(vararg entries: Pair<Int, PebbleDictionaryItem>) {
+    private suspend fun sendMessage(vararg entries: Pair<Int, PebbleDictionaryItem>): Boolean {
         val dictionary = entries.associate { (key, value) -> key.toUInt() to value }
         val messageType = (dictionary[10000u] as? PebbleDictionaryItem.Int32)?.value
         try {
             Log.d(TAG, "Sending Pebble message type=$messageType")
             pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
             Log.d(TAG, "Pebble message type=$messageType sent successfully")
+            return true
         } catch (e: Exception) {
             Log.e(TAG, "Unable to send Pebble message type=$messageType", e)
+            return false
         }
     }
 
@@ -245,7 +268,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
                 Log.d(TAG, "Calling refreshDevices() from app-open handler")
                 refreshDevices()
                 Log.d(TAG, "Calling syncCommands() from app-open handler")
-                syncCommands()
+                syncCommands(force = true)
                 Log.d(TAG, "App-open startup sequence completed")
             } catch (e: Exception) {
                 Log.e(TAG, "App-open startup sequence failed", e)
@@ -280,6 +303,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     companion object {
         private const val TAG = "PebbleRunCommand"
+        private const val EMPTY_SNAPSHOT = "<empty>"
 
         const val MSG_EMPTY = 0
         const val MSG_BEGIN = 1
