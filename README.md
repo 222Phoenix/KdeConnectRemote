@@ -29,6 +29,22 @@ The Pebble watch can trigger commands configured in KDE Connect Run Commands, po
 
 When using the computer in a public or otherwise unsecured environment, disable the **Pebble watch** plugin for that computer or stop the KDE Connect service if you do not need remote commands. This prevents the watch bridge from reaching the computer while the relevant service or plugin is unavailable. Simply closing the KDE Connect window may not stop its background service.
 
+## This App vs. the Android Widget
+
+In my experience, this Pebble watch app works better than the standard KDE Connect Android Run Commands widget, particularly when managing computers that are not always online.
+
+I've noticed that the Android widget can continue displaying commands even when the computer is asleep or powered off. This can be confusing because the commands appear available even though the computer cannot execute them.
+
+The Pebble app handles this differently. The Android bridge checks computer availability every 5 seconds and automatically updates the watch:
+
+- When a computer becomes unreachable, its commands disappear from the watch.
+- When the computer becomes reachable again, its commands return automatically.
+- The bridge only sends updates when the available command list changes, avoiding unnecessary Bluetooth traffic.
+
+This makes the watch interface more reliable and gives a clearer indication of which computers are currently available for remote commands.
+
+For me, this completely replaces the Android widget. I no longer need the widget because the Pebble watch provides a more convenient interface and a more accurate view of which computers are available.
+
 ## Setup
 
 1. Configure the desired commands in KDE Connect Android's **Run Commands** plugin for your computer.
