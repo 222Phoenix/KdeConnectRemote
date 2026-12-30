@@ -17,6 +17,18 @@ A native **Pebble watch** plugin adds an explicit, per-computer opt-in in KDE Co
 
 **Important:** The Pebble bridge is integrated into the KDE Connect Android app; it is not a separately installable plugin APK. The standard, unmodified KDE Connect Android app does not include this integration. Build the modified KDE Connect Android source as described in [Android bridge integration](android-bridge/README.md).
 
+## Using Tailscale (recommended for remote access)
+
+Tailscale makes it possible for the phone and computer to communicate when they are not on the same local Wi-Fi network. It creates a private virtual network between your devices, so the phone can use mobile data while the computer remains connected to Wi-Fi, or the devices can be on entirely different networks.
+
+As long as both devices are online, Tailscale is connected, and KDE Connect is configured to reach the paired computer over its Tailscale address, Pebble commands can continue to work remotely. Tailscale does not carry KDE Connect's local broadcast discovery; use the devices' Tailscale addresses for the connection when automatic local discovery is unavailable.
+
+### Security considerations
+
+The Pebble watch can trigger commands configured in KDE Connect Run Commands, potentially including commands that lock or unlock your computer. Treat the watch and its paired phone as remote controls for your computer. If someone gains access to the watch/phone and the computer, they may be able to invoke those commands while the connection is available.
+
+When using the computer in a public or otherwise unsecured environment, disable the **Pebble watch** plugin for that computer or stop the KDE Connect service if you do not need remote commands. This prevents the watch bridge from reaching the computer while the relevant service or plugin is unavailable. Simply closing the KDE Connect window may not stop its background service.
+
 ## Setup
 
 1. Configure the desired commands in KDE Connect Android's **Run Commands** plugin for your computer.
