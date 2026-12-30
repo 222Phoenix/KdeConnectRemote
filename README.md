@@ -45,6 +45,20 @@ This makes the watch interface more reliable and gives a clearer indication of w
 
 For me, this completely replaces the Android widget. I no longer need the widget because the Pebble watch provides a more convenient interface and a more accurate view of which computers are available.
 
+## Installing
+
+The quickest way to get started is to give ChatGPT the repository link below and ask it to build and install both components:
+
+https://github.com/222Phoenix/KdeConnectRemote/
+
+Use this prompt:
+
+"Please set up and install KdeConnectRemote. Follow the repository instructions to build and install the modified KDE Connect Android APK on my phone, then build and install the KdeConnectRemote Pebble watch app on my watch. Check my development environment and available devices first. Handle as much of the setup, building, and installation as possible.
+
+After installing the modified Android app, pair my phone and computer in KDE Connect, configure the desired commands in the Run Commands plugin, and enable the **Pebble watch** plugin for the computer I want to control. This plugin is a separate per-device toggle and is off by default. Verify that it is enabled before testing the watch app.
+
+Walk me through anything that requires my input or manual action."
+
 ## Setup
 
 1. Configure the desired commands in KDE Connect Android's **Run Commands** plugin for your computer.
