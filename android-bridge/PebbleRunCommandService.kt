@@ -7,6 +7,7 @@ import io.rebble.pebblekit2.common.model.DataLogSession
 import io.rebble.pebblekit2.common.model.PebbleDictionary
 import io.rebble.pebblekit2.common.model.PebbleDictionaryItem
 import io.rebble.pebblekit2.common.model.ReceiveResult
+import io.rebble.pebblekit2.common.model.TransmissionResult
 import io.rebble.pebblekit2.common.model.WatchIdentifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -192,9 +193,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         val messageType = (dictionary[10000u] as? PebbleDictionaryItem.Int32)?.value
         try {
             Log.d(TAG, "Sending Pebble message type=$messageType")
-            pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
-            Log.d(TAG, "Pebble message type=$messageType sent successfully")
-            return true
+            val result = pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
+            Log.d(TAG, "Pebble message type=$messageType transmission result=$result")
+            if (result == TransmissionResult.Success) {
+                return true
+            }
+            Log.w(TAG, "Pebble message type=$messageType was not delivered: $result")
+            return false
         } catch (e: Exception) {
             Log.e(TAG, "Unable to send Pebble message type=$messageType", e)
             return false
@@ -262,9 +267,8 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         serviceScope.launch {
             Log.d(TAG, "Startup coroutine entered")
             try {
-                Log.d(TAG, "Calling startAppOnTheWatch()")
-                pebbleSender.startAppOnTheWatch(WATCH_APP_UUID)
-                Log.d(TAG, "startAppOnTheWatch() completed")
+                // The watch has already opened this app before invoking this callback.
+                // Do not issue another start command; just refresh and send its data.
                 Log.d(TAG, "Calling refreshDevices() from app-open handler")
                 refreshDevices()
                 Log.d(TAG, "Calling syncCommands() from app-open handler")
