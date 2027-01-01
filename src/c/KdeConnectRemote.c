@@ -159,12 +159,11 @@ static void request_refresh(void) {
 
 static void inbox_dropped(AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Inbox dropped: %d", reason);
-  // Discard an incomplete transfer. A dropped BEGIN or EMPTY message may
-  // occur before s_receiving becomes true, so always request a full snapshot.
-  if (s_receiving) {
-    s_command_count = 0;
-    s_receiving = false;
-  }
+  // The Android side may already have advanced its selection map even
+  // if this watch missed BEGIN. Clear every visible row to prevent an old
+  // menu index from selecting a new command, then request a full snapshot.
+  s_command_count = 0;
+  s_receiving = false;
   if (s_menu_layer) {
     menu_layer_reload_data(s_menu_layer);
   }
