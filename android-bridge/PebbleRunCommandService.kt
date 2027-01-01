@@ -12,6 +12,7 @@ import io.rebble.pebblekit2.common.model.WatchIdentifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,13 +28,17 @@ class PebbleRunCommandService : BasePebbleListenerService() {
     private lateinit var pebbleSender: DefaultPebbleSender
     private val syncMutex = Mutex()
     private var lastSentSnapshot: String? = null
+    private var lastSentDeviceId: String? = null
+    private var lastSentCommandKeys: List<String> = emptyList()
+    private val activeWatches = mutableSetOf<WatchIdentifier>()
 
     override val coroutineScope: CoroutineScope
         get() = serviceScope
 
     private val kdeConnect by lazy { KdeConnect.getInstance() }
 
-    private val deviceListeners = mutableMapOf<String, Device.PluginsChangedListener>()
+    private val deviceListeners =
+        mutableMapOf<String, Pair<Device, Device.PluginsChangedListener>>()
     private val commandCallbacks =
         mutableMapOf<String, Pair<RunCommandPlugin, RunCommandPlugin.CommandsChangedCallback>>()
 
@@ -53,9 +58,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         // Poll it so stale commands are cleared from the watch after a computer sleeps,
         // and restored automatically when that computer becomes reachable again.
         serviceScope.launch {
-            while (true) {
+            while (isActive) {
                 kotlinx.coroutines.delay(5_000)
-                syncCommands()
+                try {
+                    syncCommands()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Periodic command sync failed", e)
+                }
             }
         }
     }
@@ -67,8 +76,8 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
         deviceListeners.keys.toList().forEach { id ->
             if (currentDevices.none { it.deviceId == id }) {
-                deviceListeners.remove(id)?.let { listener ->
-                    kdeConnect.devices[id]?.removePluginsChangedListener(listener)
+                deviceListeners.remove(id)?.let { (oldDevice, listener) ->
+                    oldDevice.removePluginsChangedListener(listener)
                 }
                 commandCallbacks.remove(id)?.let { (plugin, callback) ->
                     plugin.removeCommandsUpdatedCallback(callback)
@@ -82,7 +91,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
                 val listener = Device.PluginsChangedListener {
                     serviceScope.launch { refreshDevice(device) }
                 }
-                deviceListeners[device.deviceId] = listener
+                deviceListeners[device.deviceId] = device to listener
                 device.addPluginsChangedListener(listener)
             }
             refreshDevice(device)
@@ -146,14 +155,23 @@ class PebbleRunCommandService : BasePebbleListenerService() {
                 return@withLock
             }
             Log.d(TAG, "syncCommands(): no eligible device; sending MSG_EMPTY")
-            if (sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_EMPTY))) {
+            val watches = activeWatchSnapshot()
+            if (watches.isNotEmpty() &&
+                sendMessage(watches, 10000 to PebbleDictionaryItem.Int32(MSG_EMPTY))
+            ) {
                 lastSentSnapshot = EMPTY_SNAPSHOT
+                lastSentDeviceId = null
+                lastSentCommandKeys = emptyList()
             }
             Log.d(TAG, "syncCommands() finished with empty device list")
             return@withLock
         }
 
-        val commands = plugin.commandList
+        val availableCommands = plugin.commandList.toList()
+        if (availableCommands.size > MAX_COMMANDS) {
+            Log.w(TAG, "Device ${device.name} has ${availableCommands.size} commands; sending the first $MAX_COMMANDS")
+        }
+        val commands = availableCommands.take(MAX_COMMANDS)
         val snapshot = device.deviceId + "|" + commands.joinToString("\u001F") {
             "${it.key}\u001E${it.name}"
         }
@@ -163,11 +181,18 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         }
 
         Log.d(TAG, "syncCommands(): using ${device.name}, ${commands.size} command(s)")
-        var sent = sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_BEGIN))
+        val watches = activeWatchSnapshot()
+        if (watches.isEmpty()) {
+            Log.d(TAG, "syncCommands(): no Pebble app currently open; deferring update")
+            return@withLock
+        }
+
+        var sent = sendMessage(watches, 10000 to PebbleDictionaryItem.Int32(MSG_BEGIN))
 
         commands.forEachIndexed { index, command ->
             if (sent) {
                 sent = sendMessage(
+                    watches,
                     10000 to PebbleDictionaryItem.Int32(MSG_COMMAND),
                     10001 to PebbleDictionaryItem.Int32(index),
                     10002 to PebbleDictionaryItem.Text(command.name.take(40)),
@@ -176,11 +201,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         }
 
         if (sent) {
-            sent = sendMessage(10000 to PebbleDictionaryItem.Int32(MSG_END))
+            sent = sendMessage(watches, 10000 to PebbleDictionaryItem.Int32(MSG_END))
         }
 
         if (sent) {
             lastSentSnapshot = snapshot
+            lastSentDeviceId = device.deviceId
+            lastSentCommandKeys = commands.map { it.key }
             Log.d(TAG, "Sent ${commands.size} commands from ${device.name}")
         } else {
             Log.w(TAG, "Command sync incomplete; next poll will retry")
@@ -188,20 +215,29 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         Log.d(TAG, "syncCommands() finished")
     }
 
-    private suspend fun sendMessage(vararg entries: Pair<Int, PebbleDictionaryItem>): Boolean {
+    private fun activeWatchSnapshot(): Set<WatchIdentifier> =
+        synchronized(activeWatches) { activeWatches.toSet() }
+
+    private suspend fun sendMessage(
+        expectedWatches: Set<WatchIdentifier>,
+        vararg entries: Pair<Int, PebbleDictionaryItem>,
+    ): Boolean {
+        if (expectedWatches.isEmpty()) {
+            Log.d(TAG, "Skipping Pebble send because no watch app is open")
+            return false
+        }
         val dictionary = entries.associate { (key, value) -> key.toUInt() to value }
         val messageType = (dictionary[10000u] as? PebbleDictionaryItem.Int32)?.value
         try {
             Log.d(TAG, "Sending Pebble message type=$messageType")
             val result = pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
             Log.d(TAG, "Pebble message type=$messageType transmission result=$result")
-            // PebbleKit returns a result per connected watch, not a single
-            // TransmissionResult. Treat the send as successful only when every
-            // reported watch accepted the message.
-            if (result.isNotEmpty() && result.values.all { it == TransmissionResult.Success }) {
+            // PebbleKit returns a result per watch. Only watches that have
+            // reported this app as open are required to accept this message.
+            if (expectedWatches.all { result?.get(it) == TransmissionResult.Success }) {
                 return true
             }
-            Log.w(TAG, "Pebble message type=$messageType was not delivered to every watch: $result")
+            Log.w(TAG, "Pebble message type=$messageType was not delivered to every active watch; expected=$expectedWatches result=$result")
             return false
         } catch (e: Exception) {
             Log.e(TAG, "Unable to send Pebble message type=$messageType", e)
@@ -226,22 +262,22 @@ class PebbleRunCommandService : BasePebbleListenerService() {
                 return ReceiveResult.Ack
             }
 
-            val device = kdeConnect.devices.values
-                .firstOrNull {
-                    it.isReachable &&
-                        it.getPlugin<PebblePlugin>() != null &&
-                        it.getPlugin<RunCommandPlugin>() != null
-                }
+            val deviceId = lastSentDeviceId
+            val commandKey = lastSentCommandKeys.getOrNull(index)
+            val device = deviceId?.let { kdeConnect.devices[it] }
+            val plugin = device?.takeIf {
+                it.isReachable && it.getPlugin<PebblePlugin>() != null
+            }?.getPlugin<RunCommandPlugin>()
+            val command = commandKey?.let { key ->
+                plugin?.commandList?.firstOrNull { it.key == key }
+            }
 
-            val plugin = device?.getPlugin<RunCommandPlugin>()
-            val command = plugin?.commandList?.getOrNull(index)
-
-            if (command != null) {
+            if (command != null && plugin != null) {
                 Log.i(TAG, "Running Pebble-selected command: ${command.name}")
                 plugin.runCommand(command.key)
             } else {
-                Log.w(TAG, "Command index $index is no longer available")
-                serviceScope.launch { syncCommands() }
+                Log.w(TAG, "Command index $index is stale or its device is unavailable")
+                serviceScope.launch { syncCommands(force = true) }
             }
         } else {
             Log.d(TAG, "Pebble message received: $data")
@@ -266,7 +302,8 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     override fun onAppOpened(watchappUUID: UUID, watch: WatchIdentifier) {
         if (watchappUUID != WATCH_APP_UUID) return
-        Log.d(TAG, "Pebble app opened; launching startup coroutine")
+        synchronized(activeWatches) { activeWatches.add(watch) }
+        Log.d(TAG, "Pebble app opened on $watch; launching startup coroutine")
         serviceScope.launch {
             Log.d(TAG, "Startup coroutine entered")
             try {
@@ -285,15 +322,16 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     override fun onAppClosed(watchappUUID: UUID, watch: WatchIdentifier) {
         if (watchappUUID == WATCH_APP_UUID) {
-            Log.d(TAG, "Pebble app closed")
+            synchronized(activeWatches) { activeWatches.remove(watch) }
+            Log.d(TAG, "Pebble app closed on $watch")
         }
     }
 
     override fun onDestroy() {
         kdeConnect.removeDeviceListChangedCallback(TAG)
 
-        deviceListeners.forEach { (id, listener) ->
-            kdeConnect.devices[id]?.removePluginsChangedListener(listener)
+        deviceListeners.values.forEach { (device, listener) ->
+            device.removePluginsChangedListener(listener)
         }
 
         commandCallbacks.values.forEach { (plugin, callback) ->
@@ -311,6 +349,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
     companion object {
         private const val TAG = "PebbleRunCommand"
         private const val EMPTY_SNAPSHOT = "<empty>"
+        private const val MAX_COMMANDS = 100
 
         const val MSG_EMPTY = 0
         const val MSG_BEGIN = 1
