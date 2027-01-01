@@ -7,12 +7,12 @@ This directory contains the Android-side integration for KdeConnectRemote. The m
 ## How it works
 
 1. The Pebble app opens and requests its command list.
-2. Android finds the first reachable KDE Connect device where **Pebble watch** is enabled and Run Commands is available.
+2. Android keeps using the previously selected reachable KDE Connect device where **Pebble watch** is enabled and Run Commands is available. If it becomes unavailable, Android chooses a deterministic alphabetical/device-ID fallback.
 3. Android sends the configured command names to the watch.
 4. The user selects a command on the Pebble.
 5. Android invokes the selected command through KDE Connect's `RunCommandPlugin`.
 
-The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change. It also rechecks device reachability every 5 seconds because a computer entering sleep does not always produce a device-list or plugin callback. The service caches the last successfully sent state and only updates the watch when the reachable-device state or command list changes (or when the Pebble app opens), avoiding repeated Bluetooth messages during polling. When no eligible computer is reachable, Android sends `MSG_EMPTY` once so the watch clears its menu; commands are sent again when a computer becomes reachable. The native **Pebble watch** plugin is an opt-in per-device toggle, disabled by default; it does not add a new KDE Connect network protocol.
+The service refreshes the command list when KDE Connect devices, plugins, or Run Commands change. It also rechecks device reachability every 5 seconds because a computer entering sleep does not always produce a device-list or plugin callback. The service caches the last successfully sent state and only updates the watch when the reachable-device state or command list changes (or when the Pebble app opens), avoiding repeated Bluetooth messages during polling. It keeps the currently selected computer while it remains reachable and eligible; if that computer disappears, it chooses a deterministic fallback. When no eligible computer is reachable, Android sends `MSG_EMPTY` once so the watch clears its menu; commands are sent again when a computer becomes reachable. The bridge sends at most 100 commands, matching the watch's menu capacity. The watch ignores selections during an update and requests a fresh list if Pebble reports a dropped inbox message. The native **Pebble watch** plugin is an opt-in per-device toggle, disabled by default; it does not add a new KDE Connect network protocol.
 
 ## Requirements
 
@@ -110,7 +110,7 @@ The watch interface itself is unchanged; the plugin adds per-device access contr
 
 ## Device selection
 
-The current implementation uses the first reachable device for which the **Pebble watch** plugin is enabled and Run Commands is available. Enable **Pebble watch** in KDE Connect's plugin settings for the computer you want to control. If enabled on more than one computer, the first reachable matching device is selected; there is no watch-side device selector yet.
+The implementation keeps using the previously selected computer while it remains reachable and eligible. If it is no longer eligible, it chooses a deterministic alphabetical/device-ID fallback. Enable **Pebble watch** in KDE Connect's plugin settings for the computer you want to control. If enabled on more than one computer, there is no watch-side device selector yet.
 
 ## Message protocol
 
@@ -127,6 +127,7 @@ The current implementation uses the first reachable device for which the **Pebbl
 | 2 | Command entry |
 | 3 | End command list |
 | 4 | Execute selected command |
+| 5 | Watch requests command-list refresh |
 
 ## Source
 
