@@ -6,6 +6,7 @@
 #define MSG_COMMAND 2
 #define MSG_END     3
 #define MSG_SELECT  4
+#define MSG_REFRESH 5
 
 #define MAX_COMMANDS 100
 #define COMMAND_NAME_LENGTH 80
@@ -141,6 +142,21 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
 }
 
+static void request_refresh(void) {
+  DictionaryIterator *iter;
+  if (app_message_outbox_begin(&iter) != APP_MSG_OK) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Unable to begin refresh request");
+    return;
+  }
+
+  dict_write_int32(iter, MESSAGE_KEY_type, MSG_REFRESH);
+  dict_write_end(iter);
+  AppMessageResult result = app_message_outbox_send();
+  if (result != APP_MSG_OK) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Refresh request failed: %d", result);
+  }
+}
+
 static void inbox_dropped(AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Inbox dropped: %d", reason);
   // Discard an incomplete transfer. The Android bridge will retry its
@@ -151,6 +167,7 @@ static void inbox_dropped(AppMessageResult reason, void *context) {
     if (s_menu_layer) {
       menu_layer_reload_data(s_menu_layer);
     }
+    request_refresh();
   }
 }
 
