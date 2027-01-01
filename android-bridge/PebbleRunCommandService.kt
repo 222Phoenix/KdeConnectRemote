@@ -195,10 +195,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             Log.d(TAG, "Sending Pebble message type=$messageType")
             val result = pebbleSender.sendDataToPebble(WATCH_APP_UUID, dictionary)
             Log.d(TAG, "Pebble message type=$messageType transmission result=$result")
-            if (result == TransmissionResult.Success) {
+            // PebbleKit returns a result per connected watch, not a single
+            // TransmissionResult. Treat the send as successful only when every
+            // reported watch accepted the message.
+            if (result.isNotEmpty() && result.values.all { it == TransmissionResult.Success }) {
                 return true
             }
-            Log.w(TAG, "Pebble message type=$messageType was not delivered: $result")
+            Log.w(TAG, "Pebble message type=$messageType was not delivered to every watch: $result")
             return false
         } catch (e: Exception) {
             Log.e(TAG, "Unable to send Pebble message type=$messageType", e)
