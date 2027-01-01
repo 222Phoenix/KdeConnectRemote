@@ -94,7 +94,10 @@ static void send_selection(int index) {
 
 static void menu_select(MenuLayer *menu_layer, MenuIndex *cell_index,
                         void *callback_context) {
-  if (cell_index->row < s_command_count) {
+  // The Android bridge clears and rebuilds the list between BEGIN and END.
+  // Ignore clicks during that window so a partial list cannot select a
+  // different command than the one the user originally saw.
+  if (!s_receiving && cell_index->row < s_command_count) {
     send_selection(cell_index->row);
   }
 }
@@ -140,6 +143,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 
 static void inbox_dropped(AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Inbox dropped: %d", reason);
+  // Discard an incomplete transfer. The Android bridge will retry its
+  // snapshot on the next poll or when the app is reopened.
+  if (s_receiving) {
+    s_command_count = 0;
+    s_receiving = false;
+    if (s_menu_layer) {
+      menu_layer_reload_data(s_menu_layer);
+    }
+  }
 }
 
 static void outbox_failed(DictionaryIterator *iter,
