@@ -159,16 +159,16 @@ static void request_refresh(void) {
 
 static void inbox_dropped(AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "Inbox dropped: %d", reason);
-  // Discard an incomplete transfer. The Android bridge will retry its
-  // snapshot on the next poll or when the app is reopened.
+  // Discard an incomplete transfer. A dropped BEGIN or EMPTY message may
+  // occur before s_receiving becomes true, so always request a full snapshot.
   if (s_receiving) {
     s_command_count = 0;
     s_receiving = false;
-    if (s_menu_layer) {
-      menu_layer_reload_data(s_menu_layer);
-    }
-    request_refresh();
   }
+  if (s_menu_layer) {
+    menu_layer_reload_data(s_menu_layer);
+  }
+  request_refresh();
 }
 
 static void outbox_failed(DictionaryIterator *iter,
