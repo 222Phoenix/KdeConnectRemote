@@ -146,7 +146,11 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             }
 
         Log.d(TAG, "syncCommands(): ${devices.size} eligible device(s)")
-        val device = devices.firstOrNull()
+        // Keep using the currently selected computer while it remains eligible.
+        // If it disappears, choose a deterministic fallback rather than relying
+        // on map iteration order.
+        val device = devices.firstOrNull { it.deviceId == lastSentDeviceId }
+            ?: devices.sortedWith(compareBy<Device> { it.name.lowercase() }.thenBy { it.deviceId }).firstOrNull()
         val plugin = device?.getPlugin<RunCommandPlugin>()
 
         if (device == null || plugin == null) {
@@ -254,7 +258,10 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
         val messageType = (data[10000u] as? PebbleDictionaryItem.Int32)?.value
 
-        if (messageType == MSG_SELECT) {
+        if (messageType == MSG_REFRESH) {
+            Log.i(TAG, "Pebble requested a command-list refresh")
+            serviceScope.launch { syncCommands(force = true) }
+        } else if (messageType == MSG_SELECT) {
             val index = (data[10001u] as? PebbleDictionaryItem.Int32)?.value
 
             if (index == null || index < 0) {
@@ -356,6 +363,7 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         const val MSG_COMMAND = 2
         const val MSG_END = 3
         const val MSG_SELECT = 4
+        const val MSG_REFRESH = 5
 
         val WATCH_APP_UUID: UUID =
             UUID.fromString("2345bf99-e926-4e16-941c-f785bc4e8522")
