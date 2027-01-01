@@ -40,6 +40,7 @@ The Pebble app handles this differently. The Android bridge checks computer avai
 - When a computer becomes unreachable, its commands disappear from the watch.
 - When the computer becomes reachable again, its commands return automatically.
 - The bridge only sends updates when the available command list changes, avoiding unnecessary Bluetooth traffic.
+- It caps the list at the watch's 100-row capacity, ignores selections during updates, and requests a fresh list if Pebble reports a dropped message.
 
 This makes the watch interface more reliable and gives a clearer indication of which computers are currently available for remote commands.
 
@@ -108,7 +109,7 @@ The Android integration uses Rebble PebbleKit 2 client library version 1.3.2. It
 - **Empty command list:** Confirm that commands are configured in the Android KDE Connect app instance paired with the computer, the computer is reachable, and **Pebble watch** is enabled for that computer.
 - **No response:** Check the Pebble-to-phone connection, KDE Connect pairing, and that the modified Android build is installed.
 - **Commands differ between regular and debug apps:** Android treats different application IDs as separate app installations with separate data and pairing identities. Configure commands and pair the computer in the app instance that contains the bridge.
-- **More than one computer has Pebble watch enabled:** The current bridge selects the first reachable matching computer. There is not yet a device selector on the watch.
+- **More than one computer has Pebble watch enabled:** The bridge keeps using the previously selected computer while it remains eligible, then chooses a deterministic alphabetical/device-ID fallback. There is not yet a device selector on the watch.
 
 ## Project status
 
