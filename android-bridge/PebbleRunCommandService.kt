@@ -214,7 +214,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             lastSentCommandKeys = commands.map { it.key }
             Log.d(TAG, "Sent ${commands.size} commands from ${device.name}")
         } else {
-            Log.w(TAG, "Command sync incomplete; next poll will retry")
+            // A failed multi-message transfer may still have reached some
+            // watches. Invalidate the selection map so no partially updated
+            // menu can accidentally execute a command at the wrong index.
+            lastSentSnapshot = null
+            lastSentDeviceId = null
+            lastSentCommandKeys = emptyList()
+            Log.w(TAG, "Command sync incomplete; selection disabled until a complete retry")
         }
         Log.d(TAG, "syncCommands() finished")
     }
@@ -259,9 +265,17 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         val messageType = (data[10000u] as? PebbleDictionaryItem.Int32)?.value
 
         if (messageType == MSG_REFRESH) {
-            Log.i(TAG, "Pebble requested a command-list refresh")
-            serviceScope.launch { syncCommands(force = true) }
+            if (watch in activeWatchSnapshot()) {
+                Log.i(TAG, "Pebble requested a command-list refresh")
+                serviceScope.launch { syncCommands(force = true) }
+            } else {
+                Log.w(TAG, "Ignoring refresh request from a watch that has not opened this app")
+            }
         } else if (messageType == MSG_SELECT) {
+            if (watch !in activeWatchSnapshot()) {
+                Log.w(TAG, "Ignoring command selection from a watch that has not opened this app")
+                return ReceiveResult.Ack
+            }
             val index = (data[10001u] as? PebbleDictionaryItem.Int32)?.value
 
             if (index == null || index < 0) {
