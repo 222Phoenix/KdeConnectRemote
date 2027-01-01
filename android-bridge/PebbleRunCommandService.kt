@@ -43,7 +43,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         mutableMapOf<String, Pair<RunCommandPlugin, RunCommandPlugin.CommandsChangedCallback>>()
 
     private val deviceListCallback = KdeConnect.DeviceListChangedCallback {
-        serviceScope.launch { refreshDevices() }
+        serviceScope.launch {
+            try {
+                refreshDevices()
+            } catch (e: Exception) {
+                Log.e(TAG, "Device-list refresh failed", e)
+            }
+        }
     }
 
     override fun onCreate() {
@@ -74,8 +80,9 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         val currentDevices = kdeConnect.devices.values.toList()
         Log.d(TAG, "KDE Connect currently reports ${currentDevices.size} device(s)")
 
-        deviceListeners.keys.toList().forEach { id ->
-            if (currentDevices.none { it.deviceId == id }) {
+        deviceListeners.toMap().forEach { (id, registered) ->
+            val currentDevice = currentDevices.firstOrNull { it.deviceId == id }
+            if (currentDevice !== registered.first) {
                 deviceListeners.remove(id)?.let { (oldDevice, listener) ->
                     oldDevice.removePluginsChangedListener(listener)
                 }
@@ -89,7 +96,13 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             Log.d(TAG, "Checking device ${device.name}: reachable=${device.isReachable}, PebblePlugin=${device.getPlugin<PebblePlugin>() != null}, RunCommandPlugin=${device.getPlugin<RunCommandPlugin>() != null}")
             if (!deviceListeners.containsKey(device.deviceId)) {
                 val listener = Device.PluginsChangedListener {
-                    serviceScope.launch { refreshDevice(device) }
+                    serviceScope.launch {
+                        try {
+                            refreshDevice(device)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Plugin refresh failed for ${device.name}", e)
+                        }
+                    }
                 }
                 deviceListeners[device.deviceId] = device to listener
                 device.addPluginsChangedListener(listener)
@@ -101,6 +114,10 @@ class PebbleRunCommandService : BasePebbleListenerService() {
 
     private fun refreshDevice(device: Device) {
         val id = device.deviceId
+        if (kdeConnect.devices[id] !== device) {
+            Log.d(TAG, "Ignoring refresh from a replaced or removed device: ${device.name}")
+            return
+        }
         Log.d(TAG, "refreshDevice(${device.name}) started: reachable=${device.isReachable}")
         val plugin = if (device.isReachable && device.getPlugin<PebblePlugin>() != null) {
             device.getPlugin<RunCommandPlugin>()
@@ -114,8 +131,12 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             if (plugin != null) {
                 val callback = RunCommandPlugin.CommandsChangedCallback {
                     serviceScope.launch {
-                        refreshDevice(device)
-                        syncCommands()
+                        try {
+                            refreshDevice(device)
+                            syncCommands()
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Command-list refresh failed for ${device.name}", e)
+                        }
                     }
                 }
                 plugin.addCommandsUpdatedCallback(callback)
@@ -130,8 +151,12 @@ class PebbleRunCommandService : BasePebbleListenerService() {
         }
 
         serviceScope.launch {
-            Log.d(TAG, "refreshDevice() requesting command sync")
-            syncCommands()
+            try {
+                Log.d(TAG, "refreshDevice() requesting command sync")
+                syncCommands()
+            } catch (e: Exception) {
+                Log.e(TAG, "Command sync failed after refreshing ${device.name}", e)
+            }
         }
         Log.d(TAG, "refreshDevice(${device.name}) finished")
     }
@@ -294,8 +319,12 @@ class PebbleRunCommandService : BasePebbleListenerService() {
             }
 
             if (command != null && plugin != null) {
-                Log.i(TAG, "Running Pebble-selected command: ${command.name}")
-                plugin.runCommand(command.key)
+                try {
+                    Log.i(TAG, "Running Pebble-selected command: ${command.name}")
+                    plugin.runCommand(command.key)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Unable to run Pebble-selected command: ${command.name}", e)
+                }
             } else {
                 Log.w(TAG, "Command index $index is stale or its device is unavailable")
                 serviceScope.launch { syncCommands(force = true) }
